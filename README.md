@@ -1,5 +1,7 @@
 # Baserow Railway Template
 
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/template/baserow?referralCode=buildappolis)
+
 Deploy Baserow, a powerful open-source no-code database and collaboration platform, on Railway with one click.
 
 ## 🚀 What is Baserow?
