@@ -1,0 +1,63 @@
+[template]
+name = "Baserow - No-Code Database & Airtable Alternative"
+description = "Deploy Baserow, a powerful open-source no-code database and collaboration platform. Create online databases, spreadsheets, and applications with a user-friendly interface similar to Airtable."
+version = "1.0.0"
+license = "MIT"
+homepage = "https://baserow.io"
+repository = "https://github.com/baserow/baserow"
+tags = ["database", "no-code", "airtable-alternative", "collaboration", "api"]
+
+[template.variables]
+BASEROW_PUBLIC_URL = { default = "${{RAILWAY_PUBLIC_DOMAIN}}", description = "The public URL where Baserow will be accessible" }
+SECRET_KEY = { default = "${{secret(64)}}", description = "Secret key for Baserow security" }
+
+[template.build]
+builder = "NIXPACKS"
+
+[[template.services]]
+name = "baserow"
+source = "DockerImage"
+dockerImage = "baserow/baserow:2.0.3"
+
+[template.services.deploy]
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 10
+healthcheckPath = "/api/_health/"
+healthcheckTimeout = 100
+startCommand = ""
+
+[template.services.env]
+BASEROW_PUBLIC_URL = "${{BASEROW_PUBLIC_URL}}"
+SECRET_KEY = "${{SECRET_KEY}}"
+DATABASE_URL = "${{postgresql.DATABASE_URL}}"
+REDIS_URL = "redis://:${{redis.PASSWORD}}@${{redis.RAILWAY_PRIVATE_DOMAIN}}:6379/0"
+
+[template.services.ports]
+port = 80
+type = "HTTP"
+
+[template.services.volumes]
+mountPath = "/baserow/data"
+size = "1"
+
+[[template.services]]
+name = "postgresql"
+source = "DockerImage"
+dockerImage = "postgres:15"
+
+[template.services.env]
+POSTGRES_DB = "baserow"
+POSTGRES_USER = "baserow"
+POSTGRES_PASSWORD = "${{secret(32)}}"
+DATABASE_URL = "postgresql://${{POSTGRES_USER}}:${{POSTGRES_PASSWORD}}@${{RAILWAY_PRIVATE_DOMAIN}}:5432/${{POSTGRES_DB}}"
+
+[template.services.healthcheckPath] = "/"
+
+[[template.services]]
+name = "redis"
+source = "DockerImage"
+dockerImage = "redis:7-alpine"
+
+[template.services.env]
+REDIS_PASSWORD = "${{secret(32)}}"
+PASSWORD = "${{REDIS_PASSWORD}}"

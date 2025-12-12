@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  baserow:
+    image: baserow/baserow:2.0.3
+    container_name: baserow-app
+    ports:
+      - "8080:80"
+    volumes:
+      - baserow_data:/baserow/data
+    environment:
+      BASEROW_PUBLIC_URL: http://localhost:8080
+      DATABASE_URL: postgresql://baserow:${BASEROW_DATABASE_PASSWORD}@postgres:5432/baserow
+      REDIS_URL: redis://:${BASEROW_REDIS_PASSWORD}@redis:6379/0
+      SECRET_KEY: ${BASEROW_SECRET_KEY}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/api/_health/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  postgres:
+    image: postgres:15
+    container_name: baserow-postgres
+    environment:
+      POSTGRES_DB: baserow
+      POSTGRES_USER: baserow
+      POSTGRES_PASSWORD: ${BASEROW_DATABASE_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U baserow"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: baserow-redis
+    command: redis-server --requirepass ${BASEROW_REDIS_PASSWORD}
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  baserow_data:
+  postgres_data:
+  redis_data:
